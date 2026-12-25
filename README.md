@@ -4,9 +4,11 @@
 A chessbot that will hopefully beat a friend of mine and win me two Chipotle meals (update--ChipotleBot has been bested. But their legacy will continue!). Made using the [python chess library](https://python-chess.readthedocs.io/en/latest/) and HEAVILY inspired by [Sebastian Lague's amazing videos on chessbots](https://www.youtube.com/playlist?list=PLFt_AvWsXl0cvHyu32ajwh2qU1i6hl77c).
 
 ## How To Use
-1. cd into src and run ```python3 app.py``` (you will need to have flask, flask_cors, and chess installed)
-2. In a separate terminal window, cd into dev/vite-project and run ```npm run dev``` (you will need to have npm installed)
+1. From this folder, run ```pip install -r requirements.txt``` once, then ```python3 src/app.py```
+2. In a separate terminal window, cd into dev/vite-project, run ```npm install``` once, then ```npm run dev``` (you will need to have npm installed)
 3. Open the localhost link provided and do your best!
+
+To run the tests: ```python3 -m unittest discover -s Tests```
 
 ## So Far
 - Implemented minimax search algorithm with alpah-beta pruning

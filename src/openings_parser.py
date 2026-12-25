@@ -1,9 +1,13 @@
 import re
 import csv
+import os
+
+# next to this file, so it's found whatever folder the server starts from
+OPENINGS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'openings.tsv')
 
 def read_openings():
     openings_raw = []
-    with open('openings.tsv', newline='') as tsvfile:
+    with open(OPENINGS_PATH, newline='') as tsvfile:
         reader = csv.reader(tsvfile, delimiter="\t")
         for row in reader:
             openings_raw.append(row)

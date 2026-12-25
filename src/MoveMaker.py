@@ -3,6 +3,9 @@ import time
 from Evaluator import Evaluator
 import random
 
+# What a checkmate is worth: far more than any material, but finite, so that two mates can be compared.
+MATE_SCORE = 1_000_000
+
 # determines which move should be made
 class MoveMaker:
     # depth_function(int) -> int: given the number of pieces on the board, determines at what depth the minimax algorithm should search
@@ -72,6 +75,9 @@ class MoveMaker:
                 best_move = move
             board.pop()
 
+            if best_eval == MATE_SCORE - 1: # mate in one: nothing can beat it
+                break
+
             if color == chess.WHITE:
                 alpha = max(alpha, eval)
                 if -1 * beta <= alpha:
@@ -93,7 +99,11 @@ class MoveMaker:
         if board.is_game_over():
             self.num_searched += 1
             if board.is_checkmate():
-                return float('-inf') if board.turn == chess.WHITE else float('inf')
+                # Every score is from the point of view of the side to move, and here that side has been mated:
+                # always a loss, whatever its color. The caller's -1 turns it into a win for the side that mated.
+                # moves_tracker holds the moves played to get here, so a mate further away is a smaller loss:
+                # the winner picks the quickest mate and the loser holds out the longest.
+                return -(MATE_SCORE - len(moves_tracker))
             return 0
         if depth == 0:
             self.num_searched += 1

@@ -1,15 +1,32 @@
+import os
+import sys
+
+# The other files here import each other by plain name (from Evaluator import ...). Putting this folder on the path makes
+# that work both for `python3 app.py` (from src) and for `gunicorn src.app:app` (from the repo, as in the Procfile).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import chess
-from .MoveMaker import MoveMaker
+from MoveMaker import MoveMaker
 from typing import Tuple
 
 app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": ["http://localhost:5001", "https://chipotlebot.onrender.com/"]}})
+# Who may call this server from a browser: the page run locally (Vite picks its own port) and the hosted one.
+# No trailing slash: browsers send the origin without one, and it has to match exactly.
+CORS(app, resources={r"/*": {"origins": [r"http://(localhost|127\.0\.0\.1):\d+", "https://chipotlebot.onrender.com"]}})
 board = chess.Board()
 moves = [] # to search through openings
 move_maker = MoveMaker()
 evals = []
+
+# How the game ended, as plain values: python-chess's own Outcome can't be turned into JSON. None while it's still going.
+def describe_outcome(board: chess.Board):
+    outcome = board.outcome()
+    if outcome is None:
+        return None
+    winner = None if outcome.winner is None else chess.COLOR_NAMES[outcome.winner]
+    return {'winner': winner, 'termination': outcome.termination.name.lower(), 'result': outcome.result()}
 
 @app.route('/')
 def index():
@@ -90,6 +107,10 @@ def make_computer_move():
     global curr_board_index
     global moves
     global move_maker
+    global evals
+
+    if board.is_game_over(): # the player's move ended the game, so there is nothing to answer
+        return jsonify({'board': board.fen(), 'move_san': None, 'outcome': describe_outcome(board), 'highlighted': [], 'evaluation': evals[-1]})
 
     move = move_maker.make_move(board, moves)
     highlighted = [chess.SQUARE_NAMES[move.from_square], chess.SQUARE_NAMES[move.to_square]]
@@ -100,9 +121,8 @@ def make_computer_move():
     board.push(move)
     board_states.append(board.copy())
     curr_board_index += 1
-    outcome = board.outcome()
+    outcome = describe_outcome(board)
 
-    global evals
     evals.append(move_maker.evaluator.canonical_evaluate(board))
     print(evals[-1])
     return jsonify({'board': board.fen(), 'move_san': move_san, 'outcome': outcome, 'highlighted': highlighted, 'evaluation': evals[-1]})

@@ -5,7 +5,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import axios from 'axios'
 
-axios.defaults.baseURL = 'http://127.0.0.1:5001/'; // Set Flask backend URL
+axios.defaults.baseURL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:5001/'; // Set Flask backend URL (VITE_API_URL when building for a hosted one)
 
 function App() {
   const [inputValue, setInputValue] = useState('');
@@ -136,6 +136,7 @@ function App() {
       // computer move
       try {
         const response_bot = await axios.post('/make_computer_move');
+        if (!response_bot.data.move_san) return; // my move ended the game
         setBoard(response_bot.data.board);
         setBotMoves((prevMoves) => [...prevMoves, response_bot.data.move_san]);
         setHighlighted((prevHighlighted) => [...prevHighlighted, response_bot.data.highlighted]);
@@ -168,6 +169,7 @@ function App() {
       // computer move
       try {
         const response_bot = await axios.post('/make_computer_move');
+        if (!response_bot.data.move_san) return; // my move ended the game
         setBoard(response_bot.data.board);
         setBotMoves((prevMoves) => [...prevMoves, response_bot.data.move_san]);
         setInputValue('');
