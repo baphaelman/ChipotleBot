@@ -1,6 +1,6 @@
 import './Square.css'
 
-const Square = ({ tile, color, piece, pieceColor, startingSquare, setStartingSquare, setEndingSquare, isDragging, setIsDragging, isHighlighted, selected, setSelected, setDraggingPiece, hasMouseMoved }) => {
+const Square = ({ tile, color, piece, pieceColor, startingSquare, setStartingSquare, onRelease, isPicked, isDragging, setIsDragging, isHighlighted, selected, setSelected, setDraggingPiece, hasMouseMoved }) => {
     let sprite = null;
     if (piece != null && pieceColor != null) {
         sprite = pieceColor === 'white' ? piece.white_sprite : piece.black_sprite;
@@ -11,7 +11,6 @@ const Square = ({ tile, color, piece, pieceColor, startingSquare, setStartingSqu
             setSelected(selected.filter((selectedTile) => selectedTile !== tile));
         } else {
             setSelected([...selected, tile]);
-            console.log(selected);
         }
     }
 
@@ -21,7 +20,7 @@ const Square = ({ tile, color, piece, pieceColor, startingSquare, setStartingSqu
                 ${color}
                 ${piece ? 'pieceful' : ''}
                 ${isDragging ? 'dragging' : ''}
-                ${isHighlighted ? 'highlighted' : ''}
+                ${isHighlighted || isPicked ? 'highlighted' : ''}
                 ${selected.includes(tile) ? 'selected' : ''}`
             }
             onMouseDown={() => {
@@ -32,7 +31,7 @@ const Square = ({ tile, color, piece, pieceColor, startingSquare, setStartingSqu
                     }
             }}
             onMouseUp={() => {
-                setEndingSquare(tile);
+                onRelease(tile, pieceColor === 'white');
                 setIsDragging(false);
                 setDraggingPiece(null);
             }}

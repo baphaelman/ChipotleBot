@@ -4,8 +4,13 @@ import ChessBoard from './components/ChessBoard'
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import axios from 'axios'
+import { inBrowserServer } from './inBrowser/server'
 
 axios.defaults.baseURL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:5001/'; // Set Flask backend URL (VITE_API_URL when building for a hosted one)
+if (import.meta.env.VITE_IN_BROWSER) axios.defaults.adapter = inBrowserServer; // the online version: no server, src/app.py runs in the page
+
+const describeEnd = ({ winner, termination }) =>
+  winner === 'white' ? 'Checkmate. You win!' : winner === 'black' ? 'Checkmate. ChipotleBot wins.' : `Draw: ${termination.replaceAll('_', ' ')}.`;
 
 function App() {
   const [inputValue, setInputValue] = useState('');
@@ -32,6 +37,10 @@ function App() {
   const [startingSquare, setStartingSquare] = useState('');
   const [endingSquare, setEndingSquare] = useState('');
 
+  // what's going on, shown above the board; busy while the bot is thinking
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+
   const movesEndRef = useRef(null);
 
   // start game
@@ -53,6 +62,8 @@ function App() {
   }, [endingSquare])
 
   const startGame = async () => {
+    setBusy(true);
+    setStatus('Getting ready…');
     try {
       const response = await axios.post('/start_game');
       setBoard(response.data.board);
@@ -63,9 +74,11 @@ function App() {
       setHighlighted([[]]);
       setHalfMoveNumber(0);
       setEvaluation(0);
+      setStatus('Your move');
+      setBusy(false);
     } catch (error) {
       console.error('Error starting game:', error);
-      alert('error starting game');
+      setStatus("The bot couldn't load. Try refreshing the page.");
     }
   };
 
@@ -80,6 +93,7 @@ function App() {
   };
 
   const handleBackButton = async () => {
+    if (busy) return;
     try {
       const response = await axios.post('/prev_board');
       setBoard(response.data.board);
@@ -91,6 +105,7 @@ function App() {
   }
 
   const handleForwardButton = async () => {
+    if (busy) return;
     try {
       const response = await axios.post('/next_board');
       setBoard(response.data.board);
@@ -102,22 +117,31 @@ function App() {
   }
 
   const handleUndo = async () => {
+    if (busy) return;
     try {
       const response = await axios.post('/undo');
+      const { undone } = response.data; // 1 if my move ended the game, so the bot never replied
       setBoard(response.data.board);
       setMyMoves((prevMoves) => prevMoves.slice(0, -1)); // remove last player moves
-      setBotMoves((prevMoves) => prevMoves.slice(0, -1)); // remove last bot moves
+      if (undone === 2) setBotMoves((prevMoves) => prevMoves.slice(0, -1)); // remove last bot moves
       setNumberList((prevNums) => prevNums.slice(0, -1)); // remove last numbers
-      setHalfMoveNumber(halfMoveNumber - 2);
-      setHighlighted((prevHighlighted) => prevHighlighted.slice(0, -2)); // remove last highlighted squares
+      setHalfMoveNumber(halfMoveNumber - undone);
+      setHighlighted((prevHighlighted) => prevHighlighted.slice(0, -undone)); // remove last highlighted squares
       setMoveNumber(moveNumber - 1);
       setEvaluation(response.data.evaluation);
+      setStatus('Your move');
     } catch (error) {
       console.error('Error undoing move:', error);
     }
   }
 
   const submitDraggingMove = async () => {
+    if (busy) { // not my turn yet
+      setStartingSquare('');
+      setEndingSquare('');
+      return;
+    }
+    setBusy(true);
     // player move
     try {
       const move_uci = startingSquare + endingSquare;
@@ -132,11 +156,17 @@ function App() {
       setEndingSquare('');
       setSelected([]);
       setEvaluation(response_player.data.evaluation);
+      setStatus('Thinking…');
 
       // computer move
       try {
         const response_bot = await axios.post('/make_computer_move');
-        if (!response_bot.data.move_san) return; // my move ended the game
+        const { outcome } = response_bot.data;
+        setStatus(outcome ? describeEnd(outcome) : 'Your move');
+        if (!response_bot.data.move_san) { // my move ended the game
+          setBusy(false);
+          return;
+        }
         setBoard(response_bot.data.board);
         setBotMoves((prevMoves) => [...prevMoves, response_bot.data.move_san]);
         setHighlighted((prevHighlighted) => [...prevHighlighted, response_bot.data.highlighted]);
@@ -145,6 +175,7 @@ function App() {
         setEvaluation(response_bot.data.evaluation);
       } catch (error) {
         console.error('Error making move:', error);
+        setStatus('Something went wrong. Undo and try again.');
       }
 
     } catch (error) {
@@ -153,6 +184,7 @@ function App() {
       setEndingSquare('');
       toast.error('Invalid move');
     }
+    setBusy(false);
   }
 
   const handleSubmit = async () => {
@@ -204,6 +236,7 @@ function App() {
           <div className="board">
             <div className="board-buttons">
               <button className="undo" onClick={handleUndo} title="undo"/>
+              <p className="status" role="status">{status}</p>
               <div className="boardstate-buttons">
                 <button className="back button" onClick={handleBackButton} title="back"/>
                 <button className="forward button" onClick={handleForwardButton} title="forward"/>

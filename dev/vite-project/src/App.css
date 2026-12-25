@@ -104,7 +104,7 @@ input {
   font-size: 16px;
   color: var(--pre-hover-grey);
   transition: all ease 0.25s;
-  background: url('undo-grey.png');
+  background: url('/undo-grey.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -112,7 +112,7 @@ input {
 }
 
 .undo:hover {
-  background: url('undo-white.png');
+  background: url('/undo-white.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -128,7 +128,7 @@ input {
 .button {
   width: 32px;
   height: 32px;
-  background: url('arrow-grey.png');
+  background: url('/arrow-grey.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -142,7 +142,7 @@ input {
 
 .button:hover {
   cursor: pointer;
-  background: url('arrow-white.png');
+  background: url('/arrow-white.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -212,4 +212,37 @@ input {
 
 .zero {
   font-size: 24px;
+}
+
+.status {
+  margin: 0;
+  color: var(--off-white);
+  font-size: 16px;
+  line-height: 32px;
+}
+
+/* not enough room for the board and the moves side by side */
+@media (max-width: 1220px) {
+  .game {
+    flex-direction: column;
+    height: auto;
+    gap: 12px;
+    padding-bottom: 24px;
+  }
+
+  .moves-stats {
+    height: auto;
+  }
+
+  .moves-headers, .moves-grid {
+    width: min(500px, calc(100vw - 24px));
+  }
+
+  .moves-grid {
+    height: 240px;
+  }
+
+  .header {
+    font-size: 16px;
+  }
 }

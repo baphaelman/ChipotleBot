@@ -77,7 +77,8 @@ def make_player_move_dragging():
     
     # PAWN PROMOTION UCI MANIPULATION HERE
     move_uci = request.json.get('move')
-    if board.piece_at(chess.SQUARE_NAMES.index(move_uci[:2])) is chess.PAWN and move_uci[2] in ['1', '7']:
+    # a pawn reaching the last row always becomes a queen
+    if board.piece_type_at(chess.parse_square(move_uci[:2])) == chess.PAWN and move_uci[3] in ['1', '8']:
         move_uci += 'q'
     print(move_uci)
         
@@ -135,7 +136,7 @@ def prev_board():
     global evals
     if curr_board_index > 0:
         curr_board_index -= 1
-        board = board_states[curr_board_index]
+        board = board_states[curr_board_index].copy() # a copy, so the next move doesn't change the saved one
     else:
         raise Exception("Cannot go to previous board state")
     print('THIS THIS THIS', evals, curr_board_index)
@@ -149,7 +150,7 @@ def next_board():
     global evals
     if curr_board_index < len(board_states) - 1:
         curr_board_index += 1
-        board = board_states[curr_board_index]
+        board = board_states[curr_board_index].copy() # a copy, so the next move doesn't change the saved one
     else:
         raise Exception("Cannot go to next board state")
     print('THIS THIS THIS', evals, curr_board_index)
@@ -164,20 +165,18 @@ def undo():
     if curr_board_index < len(board_states) - 1:
         raise Exception("Cannot make a move while not on current board state")
     
+    # the player's move and the bot's reply, or only the player's if it ended the game and the bot never replied
+    undone = 1 if board.turn == chess.BLACK else 2
+
     global moves
-    moves.pop()
-    moves.pop()
-
     global evals
-    evals.pop()
-    evals.pop()
-
-    board.pop()
-    board.pop()
-    board_states.pop()
-    board_states.pop()
-    curr_board_index -= 2
-    return jsonify({'board': board.fen(), 'evaluation': evals[-1]})
+    for _ in range(undone):
+        moves.pop()
+        evals.pop()
+        board.pop()
+        board_states.pop()
+    curr_board_index -= undone
+    return jsonify({'board': board.fen(), 'evaluation': evals[-1], 'undone': undone})
 
 @app.route('/get_board', methods=['GET'])
 def get_board():

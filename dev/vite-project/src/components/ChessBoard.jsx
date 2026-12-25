@@ -9,6 +9,7 @@ function ChessBoard({ fen, startingSquare, setStartingSquare, setEndingSquare, h
     const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
     const [draggingPiece, setDraggingPiece] = useState(null);
     const [hasMouseMoved, setHasMouseMoved] = useState(false);
+    const [picked, setPicked] = useState(null); // click to move: the piece clicked first
    
     const handleMouseMove = (e) => {
         setMousePosition({ x: e.clientX, y: e.clientY });
@@ -27,6 +28,20 @@ function ChessBoard({ fen, startingSquare, setStartingSquare, setEndingSquare, h
             window.removeEventListener('mousemove', handleMouseMove);
         };
     }, [isDragging]);
+
+    // Let go of the mouse on a square: the end of a drag, or a click if it never left the square
+    const handleRelease = (tile, isMine) => {
+        if (startingSquare && startingSquare !== tile) {
+            setPicked(null);
+            setEndingSquare(tile);
+        } else if (isMine) {
+            setPicked(picked === tile ? null : tile);
+        } else if (picked) {
+            setStartingSquare(picked);
+            setEndingSquare(tile);
+            setPicked(null);
+        }
+    }
 
     const renderBoardFromFen = (fen) => {
         const squares = [];
@@ -100,7 +115,8 @@ function ChessBoard({ fen, startingSquare, setStartingSquare, setEndingSquare, h
                             pieceColor={pieceColor}
                             startingSquare={startingSquare}
                             setStartingSquare={setStartingSquare}
-                            setEndingSquare={setEndingSquare}
+                            onRelease={handleRelease}
+                            isPicked={picked === tile}
                             isDragging={isDragging}
                             setIsDragging={setIsDragging}
                             isHighlighted={highlighted[halfMoveNumber].includes(tile)}
@@ -120,14 +136,16 @@ function ChessBoard({ fen, startingSquare, setStartingSquare, setEndingSquare, h
                             key={tile}
                             tile={tile}
                             color={color}
-                            startingSquare={setStartingSquare}
+                            startingSquare={startingSquare}
                             setStartingSquare={setStartingSquare}
-                            setEndingSquare={setEndingSquare}
+                            onRelease={handleRelease}
+                            isPicked={picked === tile}
                             isDragging={isDragging}
                             setIsDragging={setIsDragging}
                             isHighlighted={highlighted[halfMoveNumber].includes(tile)}
                             selected={selected}
                             setSelected={setSelected}
+                            setDraggingPiece={setDraggingPiece}
                             hasMouseMoved={hasMouseMoved}
                             />);
                         col++;

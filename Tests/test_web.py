@@ -105,6 +105,35 @@ class GameTest(unittest.TestCase):
         reply = self.post('/make_computer_move')
         self.assertEqual(reply.json['outcome'], {'winner': None, 'termination': 'stalemate', 'result': '1/2-1/2'})
 
+    def test_a_pawn_promotes_when_dragged(self):
+        self.set_up('7k/P7/8/8/8/8/8/K7 w - - 0 1')
+        reply = self.post('/make_player_move_dragging', move='a7a8')
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(reply.json['move'], 'a8=Q+')
+
+    def test_undo_takes_back_only_my_move_when_it_ended_the_game(self):
+        self.set_up('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1')
+        self.post('/make_player_move_dragging', move='a1a8')
+        reply = self.post('/undo')
+        self.assertEqual(reply.json['undone'], 1)
+        self.assertEqual(reply.json['board'], '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1')
+
+    def test_undo_takes_back_both_moves_during_a_game(self):
+        start = self.post('/start_game').json['board']
+        self.post('/make_player_move_dragging', move='e2e4')
+        self.post('/make_computer_move')
+        reply = self.post('/undo')
+        self.assertEqual((reply.json['undone'], reply.json['board']), (2, start))
+
+    def test_looking_back_does_not_change_the_saved_boards(self):
+        self.post('/start_game')
+        self.post('/make_player_move_dragging', move='e2e4')
+        after = self.post('/make_computer_move').json['board']
+        self.post('/prev_board')
+        self.assertEqual(self.post('/next_board').json['board'], after)
+        self.post('/make_player_move_dragging', move='a2a3')
+        self.assertEqual(self.post('/prev_board').json['board'], after)
+
     def test_which_pages_may_call_the_server(self):
         def allowed(origin):
             return self.client.get('/', headers={'Origin': origin}).headers.get('Access-Control-Allow-Origin') == origin

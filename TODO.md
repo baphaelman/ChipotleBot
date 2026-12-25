@@ -4,7 +4,7 @@
 
 # Frontend
 - [x] add (naive) point evaluator to board
-- [ ] add ability to click to move
+- [x] add ability to click to move
 - [ ] add ability to premove
 
 # MoveMaker
